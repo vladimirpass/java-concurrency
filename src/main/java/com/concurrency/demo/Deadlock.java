@@ -5,41 +5,37 @@ import com.concurrency.model.Account;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class Deadlock {
 
     private final Map<Long, ReentrantLock> locks = new ConcurrentHashMap<>();
-    private final CountDownLatch latch = new CountDownLatch(2);
 
     public void transfer(Account from, Account to, BigDecimal amount) throws InterruptedException {
 
-        ReentrantLock fromLock = locks.computeIfAbsent(from.getId(), id -> new ReentrantLock());
-        ReentrantLock toLock = locks.computeIfAbsent(to.getId(), id -> new ReentrantLock());
+        long firstId = Math.min(from.getId(), to.getId());
+        long secondId = Math.max(from.getId(), to.getId());
 
+        ReentrantLock firstLock = locks.computeIfAbsent(firstId, id -> new ReentrantLock());
+        ReentrantLock secondLock = locks.computeIfAbsent(secondId, id -> new ReentrantLock());
         String threadName = Thread.currentThread().getName();
 
-        fromLock.lockInterruptibly();
+        firstLock.lockInterruptibly();
         try {
-            System.out.println(threadName + " захватил блокировку счёта " + from.getId());
+            System.out.println(threadName + " захватил блокировку счёта " + firstId);
 
-            latch.countDown();
-            latch.await();
-
-            System.out.println(threadName + " ожидает блокировку счёта " + to.getId());
-
-            toLock.lockInterruptibly();
+            secondLock.lockInterruptibly();
             try {
+                System.out.println(threadName + " захватил блокировку счёта " + secondId);
                 from.changeBalance(from.getBalance().subtract(amount));
                 to.changeBalance(to.getBalance().add(amount));
 
-                System.out.println("Перевод успешно выполнен");
+                System.out.println("Перевод со счёта " + from.getId() + " на счёт " + to.getId() + " успешно выполнен");
             } finally {
-                toLock.unlock();
+                secondLock.unlock();
             }
         } finally {
-            fromLock.unlock();
+            firstLock.unlock();
         }
     }
 }
