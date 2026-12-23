@@ -12,11 +12,11 @@ public class RaceCondition {
         this.account = account;
     }
 
-    public void deposit(BigDecimal amount) {
+    public synchronized void deposit(BigDecimal amount) {
         account.changeBalance(account.getBalance().add(amount));
     }
 
-    public void withdraw(BigDecimal amount) {
+    public synchronized void withdraw(BigDecimal amount) {
         account.changeBalance(account.getBalance().subtract(amount));
     }
 }
