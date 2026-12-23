@@ -2,7 +2,7 @@ package com.concurrency.demo;
 
 public class VolatileFlag {
 
-    private boolean running = true;
+    private volatile boolean running = true;
 
     public void run() {
         while (running) {
